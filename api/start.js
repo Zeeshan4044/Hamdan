@@ -45,7 +45,7 @@ module.exports = async (req, res) => {
       headers: Object.assign({ "Idempotency-Key": crypto.randomUUID() }, H),
       body: JSON.stringify({
         name: "Hamdan",
-        end_seconds: b.duration === "10" ? 10 : 5,
+        end_seconds: [3, 5, 10].includes(Number(b.duration)) ? Number(b.duration) : 3,
         model: MODELS[b.model] || MODELS.wan,
         resolution: "480p",
         style: { prompt: b.prompt || "cinematic camera movement" },
