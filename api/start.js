@@ -3,9 +3,13 @@ const API = "https://api.magichour.ai";
 const MODELS = { wan: "wan-2.2", ltx: "ltx-2.5" };
 
 module.exports = async (req, res) => {
-  if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "POST only" });
+  }
   const key = process.env.MAGIC_HOUR_API_KEY;
-  if (!key) return res.status(500).json({ error: "MAGIC_HOUR_API_KEY is not set in Vercel" });
+  if (!key) {
+    return res.status(500).json({ error: "MAGIC_HOUR_API_KEY is not set in Vercel" });
+  }
   const H = {
     Authorization: "Bearer " + key,
     "Content-Type": "application/json",
@@ -24,11 +28,17 @@ module.exports = async (req, res) => {
       body: JSON.stringify({ items: [{ type: "image", extension: ext }] })
     });
     const ud = await u.json();
-    if (!u.ok) return res.status(u.status).json({ error: ud.message || JSON.stringify(ud).slice(0, 300) });
+    if (!u.ok) {
+      return res.status(u.status).json({
+        error: ud.message || JSON.stringify(ud).slice(0, 300)
+      });
+    }
     const item = ud.items[0];
 
     const put = await fetch(item.upload_url, { method: "PUT", body: buf });
-    if (!put.ok) return res.status(502).json({ error: "Image upload failed (" + put.status + ")" });
+    if (!put.ok) {
+      return res.status(502).json({ error: "Image upload failed (" + put.status + ")" });
+    }
 
     const r = await fetch(API + "/v1/image-to-video", {
       method: "POST",
@@ -43,7 +53,11 @@ module.exports = async (req, res) => {
       })
     });
     const d = await r.json();
-    if (!r.ok) return res.status(r.status).json({ error: d.message || JSON.stringify(d).slice(0, 300) });
+    if (!r.ok) {
+      return res.status(r.status).json({
+        error: d.message || JSON.stringify(d).slice(0, 300)
+      });
+    }
     res.json({ id: d.id });
   } catch (e) {
     res.status(500).json({ error: String(e) });
