@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Hamdan</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0b0b0f;--p:#15151c;--l:#26262f;--t:#f2f2f5;--m:#9a9aa8;--a:#c6ff3d;--b:#7c5cff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font-family:system-ui,sans-serif}
+.w{max-width:720px;margin:0 auto;padding:16px}h1{font-size:22px;margin:4px 0}h1 b{color:var(--a)}
+.c{background:var(--p);border:1px solid var(--l);border-radius:16px;padding:14px;margin-bottom:12px}
+.k{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--m);margin:0 0 8px;font-weight:600}
+textarea,select{width:100%;background:var(--bg);color:var(--t);border:1px solid var(--l);border-radius:12px;padding:10px;font:inherit}
+textarea{min-height:76px}.ch{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--l);background:var(--bg);color:var(--t);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer}
+.chip.on{background:var(--a);color:#0b0b0f;border-color:var(--a);font-weight:600}
+.drop{border:1.5px dashed var(--l);border-radius:12px;padding:18px;text-align:center;color:var(--m);cursor:pointer}
+.th{display:flex;gap:8px;overflow-x:auto;margin-top:10px}.th div{position:relative;flex:0 0 72px;height:72px}
+.th img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.th button{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:#000b;color:#fff;padding:0}
+.go{width:100%;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:700;color:#0b0b0f;background:linear-gradient(90deg,var(--a),var(--b));cursor:pointer}
+.go:disabled{opacity:.5}.row{display:flex;gap:10px}.row>div{flex:1}
+video{width:100%;border-radius:12px;background:#000}.s{font-size:13px;color:var(--m);margin:6px 0}
+a{color:var(--a)}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+</style></head><body><div class="w">
+<h1>Ham<b>dan</b></h1>
+<p class="s">Turn your images and an idea into AI-generated videos.</p>
+<div class="c"><p class="k">1 · Images</p><div class="drop" id="drop">Tap to add images</div>
+<input id="file" type="file" accept="image/*" multiple hidden><div class="th" id="th"></div></div>
+<div class="c"><p class="k">2 · Your idea</p>
+<textarea id="idea" placeholder="e.g. The traveler walks toward the neon city as rain falls, wind in the coat"></textarea></div>
+<div class="c"><p class="k">3 · Camera move</p><div class="ch" id="mv"></div>
+<div class="row" style="margin-top:12px"><div><p class="k">Model</p><select id="model"><option value="wan">Wan 2.2 (cheaper)</option><option value="kling">Kling 2.1 (best quality)</option></select></div>
+<div><p class="k">Length</p><select id="dur"><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div></div></div>
+<button class="go" id="go" disabled>Generate videos</button>
+<div id="res" style="margin-top:12px"></div>
+<div class="c" id="hc" style="display:none"><p class="k">Your saved videos</p><div class="g" id="hist"></div></div>
+</div><script>
+var MV=[["","None"],["slow dolly in","Dolly in"],["dolly out","Dolly out"],["orbit around the subject","Orbit"],["crane up reveal","Crane up"],["pan left","Pan left"],["pan right","Pan right"],["fast zoom burst","Zoom burst"],["handheld shaky camera","Handheld"]];
+var mv=1,imgs=[];var $=function(i){return document.getElementById(i)};
+function chips(){$("mv").innerHTML="";MV.forEach(function(m,i){var b=document.createElement("button");b.className="chip"+(i===mv?" on":"");b.textContent=m[1];b.onclick=function(){mv=i;chips()};$("mv").appendChild(b)})}chips();
+function thumbs(){$("th").innerHTML="";imgs.forEach(function(o,i){var d=document.createElement("div");d.innerHTML="<img>";d.firstChild.src=o;var x=document.createElement("button");x.textContent="×";x.onclick=function(){imgs.splice(i,1);thumbs()};d.appendChild(x);$("th").appendChild(d)});$("go").disabled=!imgs.length}
+$("drop").onclick=function(){$("file").click()};
+$("file").onchange=function(e){Array.prototype.forEach.call(e.target.files,function(f){var im=new Image();im.onload=function(){var s=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);imgs.push(c.toDataURL("image/jpeg",0.85));thumbs()};im.src=URL.createObjectURL(f)});e.target.value=""};
+function api(path,opt){opt=opt||{};opt.headers={"Content-Type":"application/json"};return fetch(path,opt).then(function(r){return r.json().then(function(d){if(!r.ok||d.error)throw new Error(d.error||"Error "+r.status);return d})})}
+function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function addVid(parent,url){var v=document.createElement("video");v.src=url;v.controls=true;v.playsInline=true;v.loop=true;parent.appendChild(v);var a=document.createElement("a");a.href=url;a.target="_blank";a.textContent="Open / save video";parent.appendChild(a)}
+async function run(img,i,box){
+  var st=box.querySelector(".s");
+  try{
+    var prompt=($("idea").value+" "+MV[mv][0]).trim(),model=$("model").value;
+    var s=await api("/api/start",{method:"POST",body:JSON.stringify({image:img,prompt:prompt,model:model,duration:$("dur").value})});
+    for(var n=0;n<200;n++){
+      await wait(4000);
+      var p=await api("/api/poll?s="+encodeURIComponent(s.status_url)+"&r="+encodeURIComponent(s.response_url)+"&p="+encodeURIComponent(prompt)+"&m="+model);
+      if(p.status==="COMPLETED"){st.textContent="Done";addVid(box,p.video);return}
+      if(p.status==="FAILED")throw new Error(p.error||"Failed");
+      st.textContent=(p.status==="IN_QUEUE"?"Queued"+(p.position!=null?" (#"+p.position+")":""):"Generating")+"…";
+    }
+    throw new Error("Timed out");
+  }catch(e){st.textContent="Error: "+e.message}
+}
+$("go").onclick=function(){
+  $("res").innerHTML="";$("go").disabled=true;
+  var jobs=imgs.map(function(img,i){var b=document.createElement("div");b.className="c";b.innerHTML='<p class="k">Clip '+(i+1)+'</p><div class="s">Starting…</div>';$("res").appendChild(b);return run(img,i,b)});
+  Promise.all(jobs).then(function(){$("go").disabled=!imgs.length;loadHist()});
+};
+function loadHist(){fetch("/api/history").then(function(r){return r.json()}).then(function(rows){
+  if(!rows.length)return;$("hc").style.display="block";$("hist").innerHTML="";
+  rows.forEach(function(x){var d=document.createElement("div");var v=document.createElement("video");v.src=x.video_url;v.controls=true;v.playsInline=true;v.preload="metadata";d.appendChild(v);var t=document.createElement("div");t.className="s";t.textContent=(x.prompt||"").slice(0,60);d.appendChild(t);$("hist").appendChild(d)})}).catch(function(){})}
+loadHist();
+</script></body></html>
