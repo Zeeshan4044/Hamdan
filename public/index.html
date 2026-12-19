@@ -65,3 +65,5 @@ $("go").onclick=function(){
 function loadHist(){fetch("/api/history").then(function(r){return r.json()}).then(function(rows){
   if(!rows.length)return;$("hc").style.display="block";$("hist").innerHTML="";
   rows.forEach(function(x){var d=document.createElement("div");var v=document.createElement("video");v.src=x.video_url;
+loadHist();
+</script></body></html>
