@@ -27,7 +27,7 @@ a{color:var(--a)}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(2
 <div class="c"><p class="k">2 · Your idea</p>
 <textarea id="idea" placeholder="e.g. The traveler walks toward the neon city as rain falls, wind in the coat"></textarea></div>
 <div class="c"><p class="k">3 · Camera move</p><div class="ch" id="mv"></div>
-<div class="row" style="margin-top:12px"><div><p class="k">Model</p><select id="model"><option value="wan">Wan 2.2 (cheaper)</option><option value="kling">Kling 2.1 (best quality)</option></select></div>
+<div class="row" style="margin-top:12px"><div><p class="k">Model</p><select id="model"><option value="wan">Wan 2.2</option><option value="ltx">LTX 2.5 (faster)</option></select></div>
 <div><p class="k">Length</p><select id="dur"><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div></div></div>
 <button class="go" id="go" disabled>Generate videos</button>
 <div id="res" style="margin-top:12px"></div>
@@ -49,10 +49,10 @@ async function run(img,i,box){
     var s=await api("/api/start",{method:"POST",body:JSON.stringify({image:img,prompt:prompt,model:model,duration:$("dur").value})});
     for(var n=0;n<200;n++){
       await wait(4000);
-      var p=await api("/api/poll?s="+encodeURIComponent(s.status_url)+"&r="+encodeURIComponent(s.response_url)+"&p="+encodeURIComponent(prompt)+"&m="+model);
+      var p=await api("/api/poll?id="+encodeURIComponent(s.id)+"&p="+encodeURIComponent(prompt)+"&m="+model);
       if(p.status==="COMPLETED"){st.textContent="Done";addVid(box,p.video);return}
       if(p.status==="FAILED")throw new Error(p.error||"Failed");
-      st.textContent=(p.status==="IN_QUEUE"?"Queued"+(p.position!=null?" (#"+p.position+")":""):"Generating")+"…";
+      st.textContent=(p.status==="IN_QUEUE"?"Queued":"Generating")+"…";
     }
     throw new Error("Timed out");
   }catch(e){st.textContent="Error: "+e.message}
@@ -64,6 +64,4 @@ $("go").onclick=function(){
 };
 function loadHist(){fetch("/api/history").then(function(r){return r.json()}).then(function(rows){
   if(!rows.length)return;$("hc").style.display="block";$("hist").innerHTML="";
-  rows.forEach(function(x){var d=document.createElement("div");var v=document.createElement("video");v.src=x.video_url;v.controls=true;v.playsInline=true;v.preload="metadata";d.appendChild(v);var t=document.createElement("div");t.className="s";t.textContent=(x.prompt||"").slice(0,60);d.appendChild(t);$("hist").appendChild(d)})}).catch(function(){})}
-loadHist();
-</script></body></html>
+  rows.forEach(function(x){var d=document.createElement("div");var v=document.createElement("video");v.src=x.video_url;
